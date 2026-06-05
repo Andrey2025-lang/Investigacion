@@ -1,21 +1,19 @@
-
 import { useRef, useContext } from 'react'
 import { AuthContext } from '../Context/AuthContext'
 
 export default function Login() {
 
-    // 3. Consumir el contexto
-const { login, loginLoading, loginError } = useContext(AuthContext)
+    const { login, loginLoading, loginError } = useContext(AuthContext)
 
     const emailRef = useRef()
     const passwordRef = useRef()
     
- const handleSubmit = async (e) => {
-        e.preventDefault() //evita que la página se recargue al enviar el formulario
+    const handleSubmit = async (e) => {
+        e.preventDefault() 
         try {
             await login(emailRef.current.value, passwordRef.current.value)
-        } catch {
-            //el loginError del Context se encarga de mostrar el mensaje
+        } catch (error) {
+            console.error("Error en el componente login:", error)
         }
     }
 
@@ -25,8 +23,8 @@ const { login, loginLoading, loginError } = useContext(AuthContext)
             className="max-w-sm mx-auto mt-10 p-6 bg-gray-50 rounded-lg shadow"
         >
             <input
-                type="email"
-                placeholder="Correo"
+                type="text"
+                placeholder="Usuario"
                 ref={emailRef}
                 className="w-full px-3 py-2 mb-4 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
@@ -44,7 +42,6 @@ const { login, loginLoading, loginError } = useContext(AuthContext)
                 {loginLoading ? 'Ingresando...' : 'Ingresar'}
             </button>
             
-            {/* 5. Si el backend tira error, mostramos este texto */}
             {loginError && (
                 <p className="mt-2 text-sm text-red-600">Credenciales incorrectas</p>
             )}

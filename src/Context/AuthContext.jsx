@@ -2,7 +2,6 @@ import { createContext, useState, useEffect } from 'react'
 import { useLogin } from '../Hooks/useLogin'
 import { decodeToken, client as axiosClient } from '../services/AuthService'
 
-
 export const AuthContext = createContext() 
 
 export function AuthProvider({ children }) {
@@ -12,15 +11,21 @@ export function AuthProvider({ children }) {
 
     const { mutateAsync: loginMutation, isLoading, isError } = useLogin() 
 
-  
     const login = async (email, password) => { 
-        const newToken = await loginMutation({ email, password }) 
+        const response = await loginMutation({ email, password }) 
+        
+        const newToken = response?.token || response?.data?.token || response
+
+        if (!newToken || typeof newToken !== 'string') {
+            console.error("No se pudo obtener un token válido en string de la respuesta:", response)
+            return
+        }
+
         localStorage.setItem('authToken', newToken) 
         
         axiosClient.defaults.headers.common.Authorization = `Bearer ${newToken}` 
         setToken(newToken)
 
-       
         const data = decodeToken(newToken)
         setUser({ email, ...data })
         return data 
@@ -45,7 +50,7 @@ export function AuthProvider({ children }) {
 
     return ( 
         <AuthContext.Provider
- value={{
+            value={{
                 user,
                 token,
                 login,
