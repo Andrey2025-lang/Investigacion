@@ -1,19 +1,60 @@
+import { createContext, useState, useEffect } from 'react' 
+import { useLogin } from '../Hooks/useLogin'
+import { decodeToken, client as axiosClient } from '../services/AuthService'
 
 
-// 1. Create a new context
-import { createContext } from 'react'
-import { useState } from 'react'
+export const AuthContext = createContext() 
 
-export const AuthContext = createContext()
+export function AuthProvider({ children }) {
 
-// 2. Create a Provider para compartir el estado del usuario
-export const AuthProvider = ({children}) => {
+    const [user, setUser] = useState(null) 
+    const [token, setToken] = useState(null)
 
-    const [user, setUser] = useState(null)
+    const { mutateAsync: loginMutation, isLoading, isError } = useLogin() 
 
-    return (
-        <AuthContext.Provider value={{user, setUser}}>
-            {children}
-        </AuthContext.Provider>
+  
+    const login = async (email, password) => { 
+        const newToken = await loginMutation({ email, password }) 
+        localStorage.setItem('authToken', newToken) 
+        
+        axiosClient.defaults.headers.common.Authorization = `Bearer ${newToken}` 
+        setToken(newToken)
+
+       
+        const data = decodeToken(newToken)
+        setUser({ email, ...data })
+        return data 
+    }
+
+    const logout = () => { 
+        localStorage.removeItem('authToken') 
+        delete axiosClient.defaults.headers.common.Authorization 
+        setToken(null)
+        setUser(null) 
+    }
+
+    useEffect(() => {
+        const stored = localStorage.getItem('authToken') 
+        if (stored) {
+            setToken(stored)
+            axiosClient.defaults.headers.common.Authorization = `Bearer ${stored}` 
+            const data = decodeToken(stored)
+            setUser({ email: data.email, ...data }) 
+        }
+    }, [])
+
+    return ( 
+        <AuthContext.Provider
+ value={{
+                user,
+                token,
+                login,
+                logout,
+                loginLoading: isLoading,
+                loginError: isError
+            }}
+        >
+            {children} 
+        </AuthContext.Provider> 
     )
 }
